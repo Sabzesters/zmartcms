@@ -1,0 +1,25 @@
+# Credentials / env
+.env
+.env.*
+
+# Docs & Playwright (excluded from repo)
+docs/
+playwright/
+
+# Java build output
+**/target/
+
+# Node
+**/node_modules/
+**/.next/
+**/.pnp
+**/.pnp.*
+
+# OS
+.DS_Store
+
+# Misc
+*.pem
+*.log
+.vercel
+*.tsbuildinfo

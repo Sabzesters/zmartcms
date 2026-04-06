@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: zmartcms-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-zmartcms}
+      POSTGRES_USER: ${POSTGRES_USER:-zmartcms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Dev@1987}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zmartcms}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  admin_backend:
+    build:
+      context: ./admin_backend
+      dockerfile: Dockerfile
+    container_name: zmartcms-backend
+    restart: unless-stopped
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-zmartcms}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-zmartcms}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-Dev@1987}
+      JWT_SECRET: ${JWT_SECRET:-zmartcms-secret-key-change-in-production-min-32-chars}
+      APP_SEED_DEFAULT_USERS: "true"
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads_data:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  admin_ui:
+    build:
+      context: ./admin_ui
+      dockerfile: Dockerfile
+    container_name: zmartcms-ui
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8087/api
+      INTERNAL_API_URL: http://admin_backend:8087/api
+    depends_on:
+      - admin_backend
+
+volumes:
+  postgres_data:
+  uploads_data:
